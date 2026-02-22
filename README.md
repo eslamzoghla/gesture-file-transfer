@@ -15,6 +15,9 @@ Close your fist → flick your wrist → the file flies to the tablet over WiFi.
 | Camera detects fist + flick gesture | File arrives with cinematic animation |
 | Image flies off screen in throw direction | Image enters from the same direction |
 
+https://github.com/user-attachments/assets/000b4b55-8e8c-4a32-9e33-b58de8828251
+
+
 ---
 
 ## 🏗️ Architecture
@@ -52,7 +55,7 @@ gesture_transfer/
 ## ⚙️ Installation
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/gesture-file-transfer.git
+git clone https://github.com/eslamzoghla/gesture-file-transfer.git
 cd gesture-file-transfer
 
 pip install -r requirements.txt
@@ -71,12 +74,12 @@ curl -o hand_landmarker.task https://storage.googleapis.com/mediapipe-models/han
 ```bash
 # Windows
 ipconfig
-# Look for: IPv4 Address → e.g. 192.168.1.12
+# Look for: IPv4 Address → e.g. 192.168.X.X
 ```
 
 **2. Update the IP in `receiver.html`:**
 ```javascript
-const SERVER_IP = "192.168.1.12";  // ← your laptop IP
+const SERVER_IP = "192.168.X.X";  // ← your laptop IP
 ```
 
 **3. Run the laptop server:**
@@ -88,7 +91,7 @@ python main.py
 **4. Serve receiver.html to the tablet:**
 ```bash
 python -m http.server 8080
-# Open http://192.168.1.12:8080/receiver.html on tablet Chrome
+# Open http://192.168.X.X:8080/receiver.html on tablet Chrome
 ```
 
 **5. Make the gesture:**
@@ -128,8 +131,3 @@ COOLDOWN_DURATION        = 1.0   # seconds between transfers
 - Android tablet with Chrome browser
 - Both devices on the same WiFi network
 
----
-
-## 📄 License
-
-MIT
