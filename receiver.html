@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>استقبال ملفات</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0f0f1a;
+      color: white;
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      gap: 16px;
+    }
+
+    #status {
+      font-size: 22px;
+      transition: all 0.3s;
+    }
+
+    #preview {
+      max-width: 88vw;
+      max-height: 55vh;
+      border-radius: 20px;
+      box-shadow: 0 0 40px rgba(0,212,255,0.3);
+      display: none;
+    }
+
+    /* الأنيميشن حسب الاتجاه */
+    .from-right  { animation: fromRight  0.6s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+    .from-left   { animation: fromLeft   0.6s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+    .from-top    { animation: fromTop    0.6s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+    .from-bottom { animation: fromBottom 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+
+    @keyframes fromRight {
+      0%   { transform: translateX(110%) scale(0.8) rotate(5deg);   opacity: 0; }
+      60%  { transform: translateX(-5%)  scale(1.05) rotate(-1deg); opacity: 1; }
+      100% { transform: translateX(0)    scale(1)    rotate(0deg);  opacity: 1; }
+    }
+    @keyframes fromLeft {
+      0%   { transform: translateX(-110%) scale(0.8) rotate(-5deg); opacity: 0; }
+      60%  { transform: translateX(5%)    scale(1.05) rotate(1deg); opacity: 1; }
+      100% { transform: translateX(0)     scale(1)   rotate(0deg);  opacity: 1; }
+    }
+    @keyframes fromTop {
+      0%   { transform: translateY(-110%) scale(0.8); opacity: 0; }
+      60%  { transform: translateY(5%)    scale(1.05); opacity: 1; }
+      100% { transform: translateY(0)     scale(1);    opacity: 1; }
+    }
+    @keyframes fromBottom {
+      0%   { transform: translateY(110%)  scale(0.8); opacity: 0; }
+      60%  { transform: translateY(-5%)   scale(1.05); opacity: 1; }
+      100% { transform: translateY(0)     scale(1);    opacity: 1; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    #progressWrap {
+      width: 80vw;
+      height: 8px;
+      background: #222;
+      border-radius: 8px;
+      display: none;
+    }
+    #progressBar {
+      height: 100%;
+      background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+      border-radius: 8px;
+      width: 0%;
+      transition: width 0.15s;
+    }
+
+    #dot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #444;
+      transition: background 0.3s;
+    }
+    #dot.connected {
+      background: #00ff88;
+      box-shadow: 0 0 10px #00ff88;
+    }
+
+    #downloadBtn {
+      display: none;
+      padding: 14px 40px;
+      background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+      color: white;
+      border-radius: 30px;
+      font-size: 18px;
+      text-decoration: none;
+      font-weight: bold;
+      animation: fadeUp 0.5s ease forwards;
+      box-shadow: 0 4px 20px rgba(0,212,255,0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    #downloadBtn:active {
+      transform: scale(0.96);
+      box-shadow: 0 2px 10px rgba(0,212,255,0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="dot"></div>
+  <div id="status">⏳ بستنى الاتصال...</div>
+  <img id="preview" alt="الملف المستقبَل" />
+  <div id="progressWrap"><div id="progressBar"></div></div>
+  <a id="downloadBtn">💾 حفظ الصورة</a>
+
+  <script>
+    // ← غيّر الـ IP ده لـ IP اللاب توب
+    const SERVER_IP = "192.168.1.12";
+    const ws = new WebSocket(`ws://${SERVER_IP}:8765`);
+
+    ws.binaryType = "arraybuffer";
+
+    let fileBuffer       = [];
+    let expectedSize     = 0;
+    let receivedSize     = 0;
+    let pendingDirection = "RIGHT";
+
+    const oppositeClass = {
+      RIGHT: "from-right",
+      LEFT:  "from-left",
+      UP:    "from-top",
+      DOWN:  "from-bottom"
+    };
+
+    ws.onopen = () => {
+      document.getElementById("status").innerText = "✅ متوصل باللاب!";
+      document.getElementById("dot").classList.add("connected");
+    };
+
+    ws.onmessage = (event) => {
+      if (typeof event.data === "string") {
+        const msg = JSON.parse(event.data);
+
+        if (msg.event === "file_incoming") {
+          expectedSize     = msg.size;
+          receivedSize     = 0;
+          fileBuffer       = [];
+          pendingDirection = msg.direction || "RIGHT";
+
+          document.getElementById("status").innerText = `📥 جاي: ${msg.filename}`;
+          document.getElementById("progressWrap").style.display = "block";
+          document.getElementById("preview").style.display      = "none";
+          document.getElementById("downloadBtn").style.display  = "none";
+        }
+
+        if (msg.event === "file_done") {
+          const blob = new Blob(fileBuffer);
+          const url  = URL.createObjectURL(blob);
+
+          // ── الصورة ──
+          const img = document.getElementById("preview");
+          img.className = "";
+          img.src       = url;
+          img.style.display = "block";
+
+          setTimeout(() => {
+            img.classList.add(oppositeClass[pendingDirection] || "from-right");
+          }, 50);
+
+          // ── زرار التحميل ──
+          const btn    = document.getElementById("downloadBtn");
+          btn.href     = url;
+          btn.download = msg.filename;
+          // إعادة تشغيل الأنيميشن
+          btn.style.display = "none";
+          void btn.offsetWidth; // reflow
+          btn.style.display = "inline-block";
+
+          document.getElementById("status").innerText          = "✅ وصل! 🎉";
+          document.getElementById("progressWrap").style.display = "none";
+        }
+
+      } else {
+        fileBuffer.push(event.data);
+        receivedSize += event.data.byteLength;
+        const pct = (receivedSize / expectedSize * 100).toFixed(0);
+        document.getElementById("progressBar").style.width = pct + "%";
+      }
+    };
+
+    ws.onclose = () => {
+      document.getElementById("status").innerText = "❌ انقطع الاتصال";
+      document.getElementById("dot").classList.remove("connected");
+    };
+  </script>
+
+</body>
+</html>
